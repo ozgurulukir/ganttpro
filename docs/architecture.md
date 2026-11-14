@@ -1,7 +1,6 @@
 # Architecture and source layout
 
-GanttPro is a vanilla JavaScript single-page application. `index.html` loads `src/main.js`; the Vite build does not
-include the separate legacy `gantt.html`. For local commands, see [Development setup](development.md). For Firebase
+GanttPro is a vanilla JavaScript single-page application. `index.html` loads `src/main.js`. For local commands, see [Development setup](development.md). For Firebase
 behavior, see [Firebase and security](firebase-security.md).
 
 ## Application layers

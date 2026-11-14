@@ -22,9 +22,6 @@ pnpm-debug.log*
 .DS_Store
 *.swp
 
-# keep the original single-file build during the split (remove in Phase 9)
-!gantt.html
-
 # project management notes
 _pm/
 .mimocode/

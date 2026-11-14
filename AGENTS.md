@@ -30,7 +30,6 @@ GanttPro uses vanilla JavaScript ES modules with a pure-core and imperative-shel
 - **`src/ui/` (UI Controllers):** Modal dialogs, menus, project settings, work-time panel. Use event delegation; avoid inline `onclick` attributes.
 - **`src/data/` (I/O & Persistence):** Firebase Auth/Firestore, localStorage, share links, audit logging.
 - **`src/main.js` (App Shell):** State initialization, render loop orchestration, event wiring.
-- **`gantt.html` (Legacy):** Standalone legacy variant. Not part of the Vite build (`index.html` is the canonical entrypoint). Do not edit unless specifically instructed.
 
 ## Critical Invariants & Security Guardrails
 
