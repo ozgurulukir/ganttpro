@@ -2642,7 +2642,10 @@ body.dark .proj-item.active {
   border-radius: 16px;
   font-size: 12px;
   cursor: pointer;
-  transition: all 0.15s;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    border-color 0.15s;
   user-select: none;
 }
 .worktime-chip.active {
@@ -2695,4 +2698,32 @@ body.dark .proj-item.active {
   font-size: 12px;
   background: var(--surface);
   color: var(--t1);
+}
+
+/* Keep scrolling inside overlays from chaining to the page behind. */
+.deps-menu,
+.ver-list,
+.collab-share-list,
+.worktime-modal {
+  overscroll-behavior: contain;
+}
+
+/* Keyboard focus ring for inputs whose base rule removes the outline. */
+.deps-input:focus-visible,
+.collab-add-row input:focus-visible,
+.collab-proj-select:focus-visible,
+.ver-create input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
