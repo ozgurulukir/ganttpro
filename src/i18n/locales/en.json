@@ -213,6 +213,10 @@
     "language": "Language"
   },
   "share": {
+    "invalidTitle": "Invalid or expired link",
+    "invalidBody": "This share link does not exist or has been removed.",
+    "corruptTitle": "Invalid share data",
+    "corruptBody": "This share link contains corrupted project data.",
     "title": "🔗 Share Project: ",
     "ownerNote": "💡 This is a read-only link. Only you (the project owner) can edit in normal mode.",
     "linkFailed": "⚠️ Failed to generate link. Please try again.",

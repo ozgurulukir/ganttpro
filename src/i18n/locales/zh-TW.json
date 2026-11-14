@@ -157,6 +157,10 @@
     "projectColor": "專案顏色"
   },
   "share": {
+    "invalidTitle": "連結無效或已過期",
+    "invalidBody": "此分享連結不存在或已被移除。",
+    "corruptTitle": "分享資料無效",
+    "corruptBody": "此分享連結包含已損毀的專案資料。",
     "title": "🔗 共享專案：",
     "ownerNote": "💡 此連結為唯讀連結。只有您（專案建立者）在一般模式下可以編輯。",
     "linkFailed": "⚠️ 連結產生失敗，請稍後再試。",

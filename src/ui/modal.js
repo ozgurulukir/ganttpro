@@ -134,7 +134,7 @@ export function setupDepsInputListener(excludeId) {
       .map(p => {
         if (p.err) return `<span style="color:var(--red)">✕ ${esc(p.raw)}: ${esc(p.err)}</span>`;
         const dt = taskById(p.taskId);
-        return `<span style="color:#10B981">✓ ${p.rowNum}${esc(p.type)} - ${esc(dt ? dt.name : '')}</span>`;
+        return `<span style="color:#10B981">✓ ${esc(p.rowNum)}${esc(p.type)} - ${esc(dt ? dt.name : '')}</span>`;
       })
       .join('&nbsp;&nbsp;');
   }

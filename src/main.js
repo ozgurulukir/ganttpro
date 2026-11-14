@@ -2120,8 +2120,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!projData) {
       document.body.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;flex-direction:column;gap:12px;color:#555">
         <div style="font-size:48px">🔗</div>
-        <div style="font-size:18px;font-weight:600">Invalid or expired link</div>
-        <div style="font-size:14px;color:#888">This share link does not exist or has been removed.</div>
+        <div style="font-size:18px;font-weight:600">${esc(t('share.invalidTitle'))}</div>
+        <div style="font-size:14px;color:#888">${esc(t('share.invalidBody'))}</div>
       </div>`;
       return;
     }
@@ -2129,8 +2129,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!validated) {
       document.body.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;flex-direction:column;gap:12px;color:#555">
         <div style="font-size:48px">🔗</div>
-        <div style="font-size:18px;font-weight:600">Invalid share data</div>
-        <div style="font-size:14px;color:#888">This share link contains corrupted project data.</div>
+        <div style="font-size:18px;font-weight:600">${esc(t('share.corruptTitle'))}</div>
+        <div style="font-size:14px;color:#888">${esc(t('share.corruptBody'))}</div>
       </div>`;
       return;
     }
