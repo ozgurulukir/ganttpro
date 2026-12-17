@@ -18,7 +18,7 @@
   "devDependencies": {
     "firebase-tools": "^15.34.2",
     "prettier": "^3.9.4",
-    "vite": "^8.1.6"
+    "vite": "^8.1.7"
   },
   "dependencies": {
     "firebase": "^12.15.0",
