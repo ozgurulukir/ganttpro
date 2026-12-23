@@ -85,10 +85,20 @@ if (typeof document !== 'undefined') {
 }
 
 export function applyZoom(factor) {
-  const { CHART_START, PPD, PPDS, updateChartStart, render } = D;
+  const {
+    CHART_START,
+    PPD,
+    PPDS,
+    dateToX,
+    toStr,
+    parseDate,
+    formatDate,
+    updateChartStart,
+    render
+  } = D;
   const cs = document.getElementById('chartScroll');
-  // Anchor: keep the left-edge date fixed so content doesn't jump off-screen
-  const leftMs = CHART_START.getTime() + (cs.scrollLeft / PPD) * 86400000;
+  // Anchor: keep the left-edge calendar date fixed so content doesn't jump off-screen
+  const anchorDate = formatDate(parseDate(toStr(CHART_START)) + Math.round(cs.scrollLeft / PPD));
   D.setPPD(Math.max(2, Math.min(80, Math.round(PPD * factor))));
   document.querySelectorAll('#viewBtns .btn').forEach(b => {
     const active = PPDS[b.dataset.v] === D.PPD;
@@ -98,7 +108,7 @@ export function applyZoom(factor) {
   updateChartStart(); // recompute CHART_START padding for new PPD
   render();
   requestAnimationFrame(() => {
-    cs.scrollLeft = Math.max(0, ((leftMs - D.CHART_START.getTime()) / 86400000) * D.PPD);
+    cs.scrollLeft = Math.max(0, dateToX(anchorDate));
   });
 }
 export function zoomIn() {
@@ -209,7 +219,10 @@ export function createVersion() {
     return;
   }
   const v = {
-    id: Date.now(),
+    id:
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `v-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
     name,
     createdAt: new Date().toISOString(),
     taskCount: tasks.filter(t => t.type === 'task').length,
@@ -224,9 +237,13 @@ export function createVersion() {
   showStatus(t('settings.versionCreated', { name }));
 }
 
+// Version IDs may be UUID strings (new versions) or legacy numbers; normalize
+// to string so DOM dataset strings and persisted numeric IDs both match.
+const sameVersionId = (a, b) => String(a) === String(b);
+
 export function restoreVersion(vId) {
   const { loadTasksFromSnapshot, render, showStatus } = D;
-  const v = curVersions().find(v => v.id === vId);
+  const v = curVersions().find(v => sameVersionId(v.id, vId));
   if (!v) return;
   if (!confirm(t('settings.restoreConfirm', { name: v.name }))) return;
   loadTasksFromSnapshot(v.snapshot);
@@ -240,10 +257,11 @@ export function restoreVersion(vId) {
 export function deleteVersion(vId) {
   const { curProj, render } = D;
   const vs = curVersions();
-  const v = vs.find(v => v.id === vId);
+  const v = vs.find(v => sameVersionId(v.id, vId));
   if (!v) return;
   if (!confirm(t('settings.deleteVersionConfirm', { name: v.name }))) return;
-  curProj().versions = vs.filter(v => v.id !== vId);
+  // Mutate in place so any reference to the versions array stays in sync.
+  vs.splice(0, vs.length, ...vs.filter(v => !sameVersionId(v.id, vId)));
   renderVersionList();
   render();
   D.persist();
@@ -271,10 +289,10 @@ export function renderVersionList() {
     item.className = 'ver-item';
     item.innerHTML = `
       <div class="ver-item-name">${esc(v.name)}</div>
-      <div class="ver-item-meta">${esc(dateStr)} · ${esc(v.taskCount)} tasks</div>
+      <div class="ver-item-meta">${esc(dateStr)} · ${esc(v.taskCount)} ${esc(t('settings.tasksUnit'))}</div>
       <div class="ver-item-actions">
-        <button class="ver-btn ver-btn-restore" data-action="restore-version" data-id="${esc(v.id)}">${t('settings.restore')}</button>
-        <button class="ver-btn ver-btn-del" data-action="delete-version" data-id="${esc(v.id)}">${t('settings.delete')}</button>
+        <button class="ver-btn ver-btn-restore" data-action="restore-version" data-id="${esc(v.id)}">${esc(t('settings.restore'))}</button>
+        <button class="ver-btn ver-btn-del" data-action="delete-version" data-id="${esc(v.id)}">${esc(t('settings.delete'))}</button>
       </div>
     `;
     el.appendChild(item);

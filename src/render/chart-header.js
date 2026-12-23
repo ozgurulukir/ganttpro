@@ -31,6 +31,7 @@ export function renderChartHeader() {
   wRow.style.width = tw + 'px';
 
   // Month labels
+  const mn = t('chart.months', { returnObjects: true });
   let curDn = parseDate(toStr(CHART_START));
   const endDn = parseDate(toStr(CHART_END));
   while (curDn <= endDn) {
@@ -42,7 +43,6 @@ export function renderChartHeader() {
     const el = document.createElement('div');
     el.className = 'month-label';
     el.style.cssText = `left:${x1}px;width:${x2 - x1}px`;
-    const mn = t('chart.months', { returnObjects: true });
     el.innerHTML = `<span class="month-label-in">${y} ${mn[m]}</span>`;
     mRow.appendChild(el);
     curDn = endOfMonth(curDn) + 1;
@@ -115,7 +115,6 @@ export function renderChartHeader() {
       const el = document.createElement('div');
       el.className = 'week-cell' + (isTdyMon ? ' today-wk' : '');
       el.style.cssText = `left:${x1}px;width:${x2 - x1}px`;
-      const mn = t('chart.months', { returnObjects: true });
       el.textContent = mn[m];
       wRow.appendChild(el);
       mnDn = endOfMonth(mnDn) + 1;

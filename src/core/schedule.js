@@ -6,12 +6,9 @@
  * from calendar.js; `groupBounds` / `buildIndex` from tree.js.  The task array
  * and project start date are passed explicitly.
  *
- * NOTE: these functions MUTATE the passed task objects (set start/end/date),
- * exactly as the original code did — this is the scheduler's job.  They are
- * deterministic and unit-testable because the inputs are explicit.
- *
- * Extracted verbatim from main.js (Phase 1.5); only the state previously read
- * as globals is now passed explicitly.
+ * NOTE: these functions MUTATE the passed task objects (set start/end/date) —
+ * this is the scheduler's job. They are deterministic and unit-testable
+ * because the inputs are explicit.
  */
 import {
   countWorkingDays,
@@ -24,6 +21,14 @@ import {
 import { parseDate, formatDate } from './date.js';
 import { groupBounds, buildIndex } from './tree.js';
 import { wouldCreateCycle } from './deps.js';
+
+/** Resolve the start/end boundary of a dependency (task, milestone, or group). */
+function depBoundary(tasks, dep, start, index) {
+  if (dep.type === 'task') return start ? dep.start : dep.end;
+  if (dep.type === 'milestone') return dep.date;
+  if (dep.type === 'group') return groupBounds(tasks, dep.id, index)[start ? 's' : 'e'];
+  return null;
+}
 
 /** Are all (transitively, through sub-groups) children of `groupId` scheduled? */
 export function allGroupMembersScheduled(tasks, groupId, scheduled, index = buildIndex(tasks)) {
@@ -81,33 +86,33 @@ export function scheduleTasks(tasks, projStart) {
         }
       }
 
-      // SS deps: must be scheduled first
+      // SS deps: must be scheduled first (groups need all members scheduled)
       if (!unresolved && task.sdeps && task.sdeps.length) {
         for (let i = 0; i < task.sdeps.length; i++) {
           const d = index.byId.get(task.sdeps[i]);
-          if (d && !scheduled.has(d.id)) {
+          if (d && !isScheduled(d)) {
             unresolved = true;
             break;
           }
         }
       }
 
-      // FF deps: must be scheduled first
+      // FF deps: must be scheduled first (groups need all members scheduled)
       if (!unresolved && task.ffdeps && task.ffdeps.length) {
         for (let i = 0; i < task.ffdeps.length; i++) {
           const d = index.byId.get(task.ffdeps[i]);
-          if (d && !scheduled.has(d.id)) {
+          if (d && !isScheduled(d)) {
             unresolved = true;
             break;
           }
         }
       }
 
-      // SF deps: must be scheduled first
+      // SF deps: must be scheduled first (groups need all members scheduled)
       if (!unresolved && task.sfdeps && task.sfdeps.length) {
         for (let i = 0; i < task.sfdeps.length; i++) {
           const d = index.byId.get(task.sfdeps[i]);
-          if (d && !scheduled.has(d.id)) {
+          if (d && !isScheduled(d)) {
             unresolved = true;
             break;
           }
@@ -121,25 +126,27 @@ export function scheduleTasks(tasks, projStart) {
 
       const lags = task.lags;
 
-      // Latest end among FS deps → task must start after this (with lag offset)
-      let latestFsEnd = null;
+      // Governing FS successor start = nextWorkingDay(pred.end) shifted by lag
+      // working days (lag=0 → next day, lag=+2 → +2 days, lag=-1 → overlap).
+      // Compare in successor-start space so lags affect which dep governs.
+      let latestFsEnd = null,
+        latestFsLag = 0;
       if (task.deps && task.deps.length) {
         for (let i = 0; i < task.deps.length; i++) {
           const depId = task.deps[i];
           const dep = index.byId.get(depId);
           if (!dep) continue;
-          let e =
-            dep.type === 'task'
-              ? dep.end
-              : dep.type === 'milestone'
-                ? dep.date
-                : dep.type === 'group'
-                  ? groupBounds(tasks, dep.id, index).e
-                  : null;
+          const e = depBoundary(tasks, dep, false, index);
           if (!e) continue;
           const lag = lags ? lags['FS' + depId] || 0 : 0;
-          if (lag) e = shiftWorkingDays(e, lag);
-          if (!latestFsEnd || e > latestFsEnd) latestFsEnd = e;
+          // nextWorkingDay(e) is already +1 working day from e; shift by lag:
+          // lag=0 → next working day, lag=+2 → 2 working days later,
+          // lag=-1 → pred.end (overlap) for working-day pred.end.
+          const start = shiftWorkingDays(nextWorkingDay(e), lag);
+          if (!latestFsEnd || start > latestFsEnd) {
+            latestFsEnd = start;
+            latestFsLag = lag;
+          }
         }
       }
 
@@ -150,7 +157,7 @@ export function scheduleTasks(tasks, projStart) {
           const depId = task.sdeps[i];
           const dep = index.byId.get(depId);
           if (!dep) continue;
-          let s = dep.type === 'task' ? dep.start : dep.type === 'milestone' ? dep.date : null;
+          let s = depBoundary(tasks, dep, true, index);
           if (!s) continue;
           const lag = lags ? lags['SS' + depId] || 0 : 0;
           if (lag) s = shiftWorkingDays(s, lag);
@@ -165,7 +172,7 @@ export function scheduleTasks(tasks, projStart) {
           const depId = task.ffdeps[i];
           const dep = index.byId.get(depId);
           if (!dep) continue;
-          let e = dep.type === 'task' ? dep.end : dep.type === 'milestone' ? dep.date : null;
+          let e = depBoundary(tasks, dep, false, index);
           if (!e) continue;
           const lag = lags ? lags['FF' + depId] || 0 : 0;
           if (lag) e = shiftWorkingDays(e, lag);
@@ -180,7 +187,7 @@ export function scheduleTasks(tasks, projStart) {
           const depId = task.sfdeps[i];
           const dep = index.byId.get(depId);
           if (!dep) continue;
-          let s = dep.type === 'task' ? dep.start : dep.type === 'milestone' ? dep.date : null;
+          let s = depBoundary(tasks, dep, true, index);
           if (!s) continue;
           const lag = lags ? lags['SF' + depId] || 0 : 0;
           if (lag) s = shiftWorkingDays(s, lag);
@@ -189,8 +196,14 @@ export function scheduleTasks(tasks, projStart) {
       }
 
       if (task.type === 'task') {
+        // FS: negative lag lets the successor start before pred.end (overlap);
+        // positive lag pushes the day after pred.end forward by lag working days.
+        // Floor the FS-derived start at projStart so negative lags cannot pull a
+        // task before project start (matching SS/FF/SF implicit floors).
         let rawStart = latestFsEnd
-          ? nextWorkingDay(latestFsEnd)
+          ? latestFsEnd < projStart
+            ? projStart
+            : latestFsEnd
           : task.pinStart && task.start
             ? task.start
             : projStart;
@@ -210,10 +223,21 @@ export function scheduleTasks(tasks, projStart) {
         task.start = formatDate(s);
         task.end = addWorkingDays(task.start, task.wday || 1);
       } else {
-        // milestone
-        let best = latestFsEnd || latestSsStart || null;
+        // Milestone (zero duration): honour all four dep types. FS yields the
+        // successor start (= nextWorkingDay(pred.end) + lag); SS/FF/SF yield
+        // shifted dep boundaries directly. Take the latest constraint.
+        let best = null;
+        if (latestFsEnd) {
+          // Back out nextWorkingDay and the FS lag to get the predecessor end
+          // constraint for a zero-duration milestone (FS lag moves it too).
+          best = shiftWorkingDays(subtractWorkingDays(latestFsEnd, 1), -latestFsLag);
+        }
+        for (const candidate of [latestSsStart, latestFfEnd, latestSfStart]) {
+          if (candidate && (!best || candidate > best)) best = candidate;
+        }
         if (best) {
-          let dn = parseDate(best);
+          const floored = best < projStart ? projStart : best;
+          let dn = parseDate(floored);
           while (isNonWorkday(dn)) dn++;
           task.date = formatDate(dn);
         } else if (!(task.pinStart && task.date)) {

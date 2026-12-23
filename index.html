@@ -165,7 +165,7 @@
         data-i18n-aria-label="project.selectProject"
       >
         <div class="proj-sel-dot" id="projDot" style="background: #5e6ad2"></div>
-        <span class="proj-sel-name" id="projSelectorName">Loading…</span>
+        <span class="proj-sel-name" id="projSelectorName" data-i18n="common.loading">Loading…</span>
         <span class="proj-sel-arrow">▾</span>
         <div class="proj-menu" id="projMenu"></div>
       </div>
@@ -349,7 +349,16 @@
       >
         👥 Collaborate
       </button>
-      <button class="btn" id="darkBtn" title="Dark mode" aria-label="Dark mode">🌙</button>
+      <button
+        class="btn"
+        id="darkBtn"
+        title="Dark mode"
+        aria-label="Dark mode"
+        data-i18n-title="toolbar.darkMode"
+        data-i18n-aria-label="toolbar.darkMode"
+      >
+        🌙
+      </button>
       <select
         id="langSelect"
         class="btn"
@@ -448,8 +457,10 @@
     <div
       class="sync-dot"
       id="syncDot"
-      title="Cloud sync status"
+      title="Cloud sync"
       data-i18n-title="status.syncDefault"
+      aria-label="Cloud sync status"
+      data-i18n-aria-label="status.syncDefault"
     ></div>
 
     <!-- VERSION PANEL -->
@@ -915,6 +926,8 @@
             aria-checked="false"
             aria-label="Done"
             data-i18n-aria-label="common.done"
+            title="Done"
+            data-i18n-title="common.done"
           ></div>
           <label
             class="form-lbl"
@@ -1017,7 +1030,9 @@
                 flex-shrink: 0;
               "
             ></div>
-            <span style="font-size: 12px; color: var(--t3)">Auto-assigned (by palette order)</span>
+            <span style="font-size: 12px; color: var(--t3)" data-i18n="project.colorAutoAssigned">
+              Auto-assigned (by palette order)
+            </span>
           </div>
         </div>
         <div class="modal-footer">
@@ -1046,7 +1061,7 @@
           aria-label="Close"
           data-i18n-aria-label="common.close"
         >
-          ✕
+          <span data-i18n="common.close">✕</span>
         </button>
         <div class="modal-title" id="shortcutsTitle" data-i18n="shortcuts.title">
           ⌨ Keyboard Shortcuts
@@ -1071,7 +1086,7 @@
             >
               E
             </kbd>
-            Expand All
+            <span data-i18n="shortcuts.expandAll">Expand All</span>
           </span>
           <span>
             <kbd
@@ -1084,7 +1099,7 @@
             >
               C
             </kbd>
-            Collapse All
+            <span data-i18n="shortcuts.collapseAll">Collapse All</span>
           </span>
           <span>
             <kbd
@@ -1097,7 +1112,7 @@
             >
               F
             </kbd>
-            Fit to Window
+            <span data-i18n="shortcuts.fitWindow">Fit to Window</span>
           </span>
           <span>
             <kbd
@@ -1110,7 +1125,7 @@
             >
               T
             </kbd>
-            Jump to Today
+            <span data-i18n="shortcuts.today">Jump to Today</span>
           </span>
           <span>
             <kbd
@@ -1123,7 +1138,7 @@
             >
               N
             </kbd>
-            New Task
+            <span data-i18n="shortcuts.newTask">New Task</span>
           </span>
           <span>
             <kbd
@@ -1136,7 +1151,7 @@
             >
               D/W/M
             </kbd>
-            Day/Week/Month
+            <span data-i18n="shortcuts.dayWeekMonth">Day/Week/Month</span>
           </span>
           <span>
             <kbd
@@ -1149,7 +1164,7 @@
             >
               R
             </kbd>
-            Workload View
+            <span data-i18n="shortcuts.workloadView">Workload View</span>
           </span>
           <span>
             <kbd
@@ -1162,7 +1177,7 @@
             >
               G
             </kbd>
-            Gantt View
+            <span data-i18n="shortcuts.ganttView">Gantt View</span>
           </span>
           <span>
             <kbd
@@ -1175,7 +1190,7 @@
             >
               Ctrl+Z
             </kbd>
-            Undo
+            <span data-i18n="shortcuts.undo">Undo</span>
           </span>
           <span>
             <kbd
@@ -1188,7 +1203,7 @@
             >
               Alt+W
             </kbd>
-            Toggle WBS
+            <span data-i18n="shortcuts.wbs">Toggle WBS</span>
           </span>
           <span>
             <kbd
@@ -1201,7 +1216,7 @@
             >
               ?
             </kbd>
-            This Help
+            <span data-i18n="shortcuts.help">This Help</span>
           </span>
           <span>
             <kbd
@@ -1214,7 +1229,7 @@
             >
               Esc
             </kbd>
-            Close Modal
+            <span data-i18n="shortcuts.closeModal">Close Modal</span>
           </span>
         </div>
       </div>

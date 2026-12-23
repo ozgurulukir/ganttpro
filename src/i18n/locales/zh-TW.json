@@ -13,7 +13,8 @@
     "overdue": "已逾期",
     "loading": "載入中…",
     "none": "—",
-    "or": "或"
+    "or": "或",
+    "newTask": "新任務"
   },
   "login": {
     "subtitle": "專案甘特圖管理工具",
@@ -24,7 +25,8 @@
     "nicknamePlaceholder": "請輸入暱稱（最多 20 字）",
     "completeRegistration": "完成註冊",
     "nicknameRequired": "請填寫暱稱",
-    "registerFailed": "註冊失敗："
+    "registerFailed": "註冊失敗：",
+    "firebaseUnavailable": "Firebase 無法使用。"
   },
   "toolbar": {
     "share": "共享此專案",
@@ -105,6 +107,7 @@
     "ffDep": "FF前置",
     "sfDep": "SF前置",
     "baselineDrift": "基準偏差",
+    "workdaysUnit": "工作日",
     "subTasks": "子任務",
     "overallProgress": "整體進度",
     "done": "✓ 已完成",
@@ -154,7 +157,8 @@
     "projectName": "專案名稱",
     "projectNamePlaceholder": "例：網站改版計畫、Q3 行銷活動...",
     "startDate": "開始日期",
-    "projectColor": "專案顏色"
+    "projectColor": "專案顏色",
+    "colorAutoAssigned": "自動分配（依調色盤順序）"
   },
   "share": {
     "invalidTitle": "連結無效或已過期",
@@ -194,7 +198,10 @@
     "name": "名稱",
     "email": "電子郵件",
     "role": "角色",
-    "joined": "加入時間"
+    "joined": "加入時間",
+    "roleAdmin": "管理員",
+    "roleUser": "一般使用者",
+    "deleteFailed": "刪除失敗："
   },
   "export": {
     "title": "GanttPro",
@@ -286,7 +293,8 @@
     "closeModal": "關閉彈窗",
     "showHelp": "顯示快捷鍵說明",
     "wbs": "切換 WBS 編號",
-    "help": "幫助"
+    "help": "幫助",
+    "dayWeekMonth": "日/週/月"
   },
   "modal": {
     "newTask": "＋ 新增任務",
@@ -351,6 +359,7 @@
     "setBaseline": "📐 設定基準線",
     "versionHistory": "🕐 版本紀錄",
     "versionNamePlaceholder": "版本名稱，如 v1.0 需求確認",
+    "tasksUnit": "項任務",
     "arrowStyle": "箭頭樣式",
     "bezier": "曲線（Bezier）",
     "elbow": "直角（Elbow）",
@@ -373,6 +382,7 @@
     "holidayDate": "日期",
     "holidayLabel": "標籤（選填）",
     "noHolidays": "尚無自訂假日",
+    "loadHolidayFailed": "載入假日失敗",
     "save": "儲存設定",
     "dayShort": ["日", "一", "二", "三", "四", "五", "六"]
   },

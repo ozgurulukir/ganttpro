@@ -49,6 +49,21 @@ export function getOrCreateShareToken(proj) {
 }
 
 /**
+ * Create a fresh share token after revocation and persist it immediately.
+ *
+ * Firestore rules make `gantt_shares/{token}` immutable (no updates), so a new
+ * link MUST use a new token. Deleting the old doc revokes the old URL; rotating
+ * the token in the owner's project doc prevents the old token from being
+ * resurrected by a stale cloud snapshot on the next openShareModal.
+ *
+ * @returns {string} the newly generated token
+ */
+export function rotateShareToken(proj) {
+  delete proj.shareToken;
+  return getOrCreateShareToken(proj);
+}
+
+/**
  * Persist the backing doc for a share link.
  *
  * Signed-in owners: the project lives only in `gantt_shares/{token}` and the

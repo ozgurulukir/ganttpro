@@ -95,11 +95,19 @@ export function csvEsc(v) {
   return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
 }
 
-/** Sanitize string value for iCalendar TEXT fields to prevent CRLF and iCal injection. */
+/**
+ * Escape a value for an iCalendar TEXT property (RFC 5545 §3.3.11).
+ * Backslashes are escaped first, then backslash-n, comma and semicolon;
+ * all remaining control characters are stripped so they cannot inject CRLF
+ * line breaks or corrupt the .ics stream. Line folding is handled separately
+ * by the exporter (75 octets per physical line).
+ */
 export function icalEsc(s) {
   return String(s ?? '')
     .replace(/\\/g, '\\\\')
-    .replace(/[\r\n,;]/g, ' ');
+    .replace(/\r\n|\r|\n/g, '\\n')
+    .replace(/[\x00-\x1f\x7f]/g, '')
+    .replace(/[,;]/g, c => '\\' + c);
 }
 
 /** Sanitize URL string — blocks dangerous schemes (javascript:, data:, vbscript:, blob:, file:)

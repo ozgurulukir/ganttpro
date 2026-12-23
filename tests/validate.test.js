@@ -233,6 +233,43 @@ describe('Issue #7 specific validation rules', () => {
     assert.deepStrictEqual(p.tasks[1].ffdeps, []);
   });
 
+  it('preserves validated version createdAt and taskCount metadata', () => {
+    const p = validateProject({
+      id: 1,
+      tasks: [{ id: 1, type: 'group', parent: null }],
+      versions: [
+        {
+          id: 'v1',
+          name: 'v1',
+          createdAt: '2026-05-04T10:00:00.000Z',
+          taskCount: '7',
+          snapshot: [{ id: 1, type: 'group', parent: null }]
+        },
+        {
+          id: 'v2',
+          name: 'v2',
+          createdAt: 'not-a-date',
+          taskCount: 'bogus',
+          snapshot: []
+        }
+      ]
+    });
+    assert.equal(p.versions[0].createdAt, '2026-05-04T10:00:00.000Z');
+    assert.equal(p.versions[0].taskCount, 7);
+    assert.equal(p.versions[1].createdAt, undefined);
+    assert.equal(p.versions[1].taskCount, undefined);
+  });
+
+  it('preserves project createdAt ISO string when valid', () => {
+    const p = validateProject({
+      id: 1,
+      createdAt: '2026-05-04T10:00:00.000Z',
+      tasks: []
+    });
+    assert.equal(p.createdAt, '2026-05-04T10:00:00.000Z');
+    assert.equal(validateProject({ id: 1, createdAt: 'invalid', tasks: [] }).createdAt, undefined);
+  });
+
   it('prunes phantom dependencies in snapshots', () => {
     const p = validateProject({
       id: 1,

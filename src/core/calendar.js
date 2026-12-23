@@ -1,6 +1,6 @@
 /* ─────────────────────────────────────────────────────────────
     calendar.js — Taiwan working-day calendar
-    PURE: no DOM, no global state. Extracted in Phase 1.1.
+    PURE: no DOM, no global state.
     Timezone-safe: uses integer day numbers from date.js (no Date object).
     ───────────────────────────────────────────────────────────── */
 import { parseDate, formatDate, dayOfWeek } from './date.js';
@@ -24,7 +24,15 @@ let _loadedHolidays = {};
 let _loadedMakeupWorkdays = new Set();
 let _hasLoadedHolidays = false;
 
-export function loadHolidaysFromJSON(data) {
+export function loadHolidaysFromJSON(data, { replace = false } = {}) {
+  // By default merge into the current holiday store; pass replace:true to
+  // clear previous holidays/makeup workdays before loading (e.g. switching
+  // calendar datasets) so stale entries don't linger.
+  if (replace) {
+    _loadedHolidays = {};
+    _loadedMakeupWorkdays = new Set();
+    _hasLoadedHolidays = false;
+  }
   const entries = Array.isArray(data) ? data : [data];
   for (const entry of entries) {
     if (entry.holidays) {

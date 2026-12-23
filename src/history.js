@@ -3,8 +3,6 @@
    Pure functions for undo/redo state management.
    All state is passed in as parameters — no module-scope coupling.
 ═══════════════════════════════════════════ */
-import { updateDarkBtnUI } from './ui/settings.js';
-
 const MAX_HISTORY = 50;
 
 export function getHistory(proj) {
@@ -92,7 +90,17 @@ export function undo(state, deps) {
   document.body.classList.toggle('show-wbs', state.showWBS);
   document.body.classList.toggle('dark', state.isDark);
 
-  updateDarkBtnUI(state.isDark);
+  if (deps.updateDarkBtnUI) {
+    deps.updateDarkBtnUI(state.isDark);
+  } else if (typeof document !== 'undefined') {
+    const darkBtn = document.getElementById('darkBtn');
+    if (darkBtn) {
+      darkBtn.textContent = state.isDark ? '☀️' : '🌙';
+      const label = state.isDark ? 'Light mode' : 'Dark mode';
+      darkBtn.title = label;
+      if (darkBtn.setAttribute) darkBtn.setAttribute('aria-label', label);
+    }
+  }
 
   const bd = document.getElementById('settingBarDates');
   if (bd) bd.checked = state.showBarDates;
