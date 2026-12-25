@@ -9,7 +9,7 @@ import { isValidHexColor, sanitizeUrl } from './format.js';
 const TASK_TYPES = new Set(['task', 'group', 'milestone']);
 const DEFAULT_COLOR = '#5E6AD2';
 
-function toStr(v) {
+function asString(v) {
   return typeof v === 'string' ? v : String(v ?? '');
 }
 
@@ -19,7 +19,7 @@ function toInt(v, fallback) {
 }
 
 function toDateStr(v) {
-  const s = toStr(v);
+  const s = asString(v);
   return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
 }
 
@@ -55,7 +55,7 @@ const APPROVAL_STATES = new Set(['pending', 'approved', 'rejected']);
 // rest return undefined for absent/invalid input and the field is omitted.
 function cleanText(max) {
   return v => {
-    const s = toStr(v).normalize('NFC').replace(/\p{C}/gu, '').slice(0, max);
+    const s = asString(v).normalize('NFC').replace(/\p{C}/gu, '').slice(0, max);
     return s || undefined;
   };
 }
@@ -122,7 +122,7 @@ export function validateTask(raw) {
 
   const task = {
     id,
-    name: toStr(t.name).normalize('NFC').replace(/\p{C}/gu, '').slice(0, 200) || 'Untitled',
+    name: asString(t.name).normalize('NFC').replace(/\p{C}/gu, '').slice(0, 200) || 'Untitled',
     type,
     parent,
     color: isValidHexColor(t.color) ? t.color : DEFAULT_COLOR
@@ -162,7 +162,7 @@ export function validateProject(raw) {
     const rootId = Math.max(1, ...tasks.map(t => t.id)) + 1;
     tasks.unshift({
       id: rootId,
-      name: toStr(p.name).slice(0, 200) || 'Project',
+      name: asString(p.name).slice(0, 200) || 'Project',
       type: 'group',
       parent: null,
       color: DEFAULT_COLOR,
@@ -206,7 +206,7 @@ export function validateProject(raw) {
       const rootId = Math.max(1, ...tasks.map(t => t.id)) + 1;
       tasks.unshift({
         id: rootId,
-        name: toStr(p.name).slice(0, 200) || 'Project',
+        name: asString(p.name).slice(0, 200) || 'Project',
         type: 'group',
         parent: null,
         color: DEFAULT_COLOR
@@ -226,7 +226,8 @@ export function validateProject(raw) {
 
   const proj = {
     id,
-    name: toStr(p.name).normalize('NFC').replace(/\p{C}/gu, '').slice(0, 200) || 'Untitled Project',
+    name:
+      asString(p.name).normalize('NFC').replace(/\p{C}/gu, '').slice(0, 200) || 'Untitled Project',
     color: isValidHexColor(p.color) ? p.color : DEFAULT_COLOR,
     startDate,
     endDate,
@@ -247,11 +248,21 @@ export function validateProject(raw) {
       .map(v => {
         const snapshotTasks = v.snapshot.map(validateTask).filter(Boolean);
         pruneInvalidDeps(snapshotTasks);
-        return {
-          id: toStr(v.id),
-          name: toStr(v.name).normalize('NFC').replace(/\p{C}/gu, '').slice(0, 100),
+        const version = {
+          id: asString(v.id),
+          name: asString(v.name).normalize('NFC').replace(/\p{C}/gu, '').slice(0, 100),
           snapshot: snapshotTasks
         };
+        // Keep metadata so renderVersionList shows real dates/counts instead of
+        // Invalid Date / undefined (createdAt is an ISO string, taskCount an integer).
+        if (typeof v.createdAt === 'string' && !Number.isNaN(Date.parse(v.createdAt))) {
+          version.createdAt = v.createdAt.slice(0, 50);
+        }
+        if (v.taskCount !== undefined && v.taskCount !== null) {
+          const taskCount = toInt(v.taskCount, null);
+          if (taskCount !== null && taskCount >= 0) version.taskCount = taskCount;
+        }
+        return version;
       })
       .slice(0, 100);
   }
@@ -282,7 +293,12 @@ export function validateProject(raw) {
     }
     proj.baseline = b;
   }
-  if (p.ownerId) proj.ownerId = toStr(p.ownerId);
+  if (p.ownerId) proj.ownerId = asString(p.ownerId);
+  // createdAt is an ISO timestamp (e.g. from createVersion); preserve it so
+  // version rendering doesn't degrade to Invalid Date after a cloud round-trip.
+  if (typeof p.createdAt === 'string' && !Number.isNaN(Date.parse(p.createdAt))) {
+    proj.createdAt = p.createdAt.slice(0, 50);
+  }
   // Keep the share-link token across save/load round-trips — the share modal
   // and revocation depend on it surviving reloads. Strict charset: it is a
   // doc id we place into `gantt_shares/{token}` URLs, never free-form text.

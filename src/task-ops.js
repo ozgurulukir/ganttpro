@@ -131,17 +131,44 @@ export function outdentTask(id, tasks, deps) {
  * deps: { taskById, isDescendant, pushHistory, scheduleTasks, recalcProjEnd, render }
  */
 export function reorderTask(srcId, targetId, insertBefore, tasks, deps) {
-  const { taskById, isDescendant, pushHistory, scheduleTasks, recalcProjEnd, render } = deps;
+  const {
+    taskById,
+    isDescendant,
+    getTaskDepth,
+    pushHistory,
+    scheduleTasks,
+    recalcProjEnd,
+    render
+  } = deps;
   const src = taskById(srcId);
   const target = taskById(targetId);
   if (!src || !target) return;
   if (isDescendant(srcId, targetId)) return; // prevent cycle
 
-  pushHistory();
-
   // New parent: dropping on a group row → child of that group
   //             dropping on task/milestone → sibling of target
-  src.parent = target.type === 'group' && !insertBefore ? target.id : target.parent;
+  const newParent = target.type === 'group' && !insertBefore ? target.id : target.parent;
+  if (newParent !== null && newParent !== undefined) {
+    // Enforce max depth (5 levels) consistent with indentTask: include the
+    // height of src's own subtree so descendants don't exceed the limit either.
+    const subtree = collectSubtree(srcId, tasks).items;
+    let subtreeHeight = 0;
+    for (const item of subtree) {
+      let depth = 0;
+      let cur = item;
+      const seen = new Set();
+      while (cur && cur.id !== srcId && !seen.has(cur.id)) {
+        seen.add(cur.id);
+        depth++;
+        cur = taskById(cur.parent);
+      }
+      if (cur && cur.id === srcId) subtreeHeight = Math.max(subtreeHeight, depth);
+    }
+    if (getTaskDepth(newParent) + 1 + subtreeHeight >= 5) return;
+  }
+
+  pushHistory();
+  src.parent = newParent;
 
   // Reorder in tasks array
   const srcIdx = tasks.indexOf(src);

@@ -34,7 +34,7 @@ async function loadAdminUsers() {
         return `<tr>
         <td>${esc(u.name) || '—'}</td>
         <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(u.email)}">${esc(u.email)}</td>
-        <td>${u.is_admin ? 'Admin' : 'User'}</td>
+        <td>${esc(t('admin.role' + (u.is_admin ? 'Admin' : 'User')))}</td>
         <td style="color:var(--t3)">${esc(dateStr)}</td>
         <td>${delBtn}</td>
       </tr>`;
@@ -53,6 +53,6 @@ export async function deleteUser(email) {
     await doRemove(email);
     await loadAdminUsers();
   } catch (e) {
-    alert('Delete failed: ' + e.message);
+    alert(t('admin.deleteFailed') + e.message);
   }
 }

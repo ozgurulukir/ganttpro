@@ -187,14 +187,27 @@ test('esc — escapes double quotes and HTML special characters for attribute co
 
 /* ── icalEsc ── */
 
-test('icalEsc — sanitizes TEXT fields for iCalendar exports', () => {
+test('icalEsc — sanitizes and escapes TEXT fields for iCalendar exports', () => {
   assert.equal(icalEsc('Normal Task'), 'Normal Task');
   assert.equal(icalEsc('Task\\With\\Backslash'), 'Task\\\\With\\\\Backslash');
-  assert.equal(icalEsc('Task\r\nWith\r\nCRLF'), 'Task  With  CRLF');
-  assert.equal(icalEsc('Task\nWith\nLF Injection'), 'Task With LF Injection');
-  assert.equal(icalEsc('Task, with semicolon; and comma'), 'Task  with semicolon  and comma');
+  // RFC 5545 TEXT escaping: newline becomes literal \n, never a raw CRLF.
+  assert.equal(icalEsc('Task\r\nWith\r\nCRLF'), 'Task\\nWith\\nCRLF');
+  assert.equal(icalEsc('Task\nWith\nLF Injection'), 'Task\\nWith\\nLF Injection');
+  assert.equal(icalEsc('Task, with semicolon; and comma'), 'Task\\, with semicolon\\; and comma');
   assert.equal(icalEsc(null), '');
   assert.equal(icalEsc(undefined), '');
+});
+
+test('icalEsc — strips control characters and never emits raw CR/LF', () => {
+  for (const c of ['\x00', '\x01', '\t', '\r', '\x1f', '\x7f']) {
+    const out = icalEsc(`A${c}B`);
+    assert.equal(
+      /[\x00-\x1f\x7f]/.test(out),
+      false,
+      `control char ${c.codePointAt(0)} left in output`
+    );
+  }
+  assert.equal(icalEsc('A\r\nBEGIN:VEVENT\r\nB'), 'A\\nBEGIN:VEVENT\\nB');
 });
 
 /* ── isSafeAvatarUrl ── */

@@ -7,7 +7,7 @@ import { t } from '../i18n/index.js';
 import { buildIndex } from '../core/tree.js';
 
 export function highlightRow(id, on) {
-  document.querySelectorAll(`[data-id="${id}"]`).forEach(el => {
+  document.querySelectorAll(`[data-id="${CSS.escape(String(id))}"]`).forEach(el => {
     el.classList.toggle('hi', on);
   });
 }
@@ -32,10 +32,14 @@ export function highlightDeps(id, on) {
   const task = taskById(id);
   if (!task) return;
   getPredIds(task).forEach(predId => {
-    document.querySelectorAll(`[data-id="${predId}"]`).forEach(el => el.classList.add('dep-pred'));
+    document
+      .querySelectorAll(`[data-id="${CSS.escape(String(predId))}"]`)
+      .forEach(el => el.classList.add('dep-pred'));
   });
   getSuccIds(id).forEach(succId => {
-    document.querySelectorAll(`[data-id="${succId}"]`).forEach(el => el.classList.add('dep-succ'));
+    document
+      .querySelectorAll(`[data-id="${CSS.escape(String(succId))}"]`)
+      .forEach(el => el.classList.add('dep-succ'));
   });
 }
 
@@ -56,7 +60,7 @@ export function showTT(e, task) {
     if (_bl && _bl.e && task.end && _bl.e !== task.end) {
       const late = task.end > _bl.e;
       const dd = countWorkingDays(late ? _bl.e : task.end, late ? task.end : _bl.e) - 1;
-      h += `<div class="tt-r"><span>${esc(t('tooltip.baselineDrift'))}</span><span style="color:${late ? '#EF4444' : '#10B981'}">${late ? '+' : '-'}${esc(dd)} workdays</span></div>`;
+      h += `<div class="tt-r"><span>${esc(t('tooltip.baselineDrift'))}</span><span style="color:${late ? '#EF4444' : '#10B981'}">${late ? '+' : '-'}${esc(dd)} ${esc(t('tooltip.workdaysUnit'))}</span></div>`;
     }
     h += `<div class="tt-pb"><div class="tt-pf" style="width:${esc(tprog)}%;background:${safeColor(task.color)}"></div></div>`;
     const _ovd = !task.done && task.end && task.end < TODAY_STR;

@@ -78,12 +78,12 @@ export function exportPNG() {
   ctx.font = '600 10px -apple-system,system-ui,sans-serif';
   [
     ['#', 8],
-    ['Task Name', 28],
-    ['Start Date', 240],
-    ['End Date', 310],
-    ['Workdays', 380]
-  ].forEach(([t, x]) => {
-    ctx.fillText(t, x, HDR + THDR / 2);
+    [t('export.taskName'), 28],
+    [t('export.startDate'), 240],
+    [t('export.endDate'), 310],
+    [t('export.workdays'), 380]
+  ].forEach(([label, x]) => {
+    ctx.fillText(label, x, HDR + THDR / 2);
   });
   // Gantt header: month labels
   let mnDn = parseDate(CHART_START.toISOString().slice(0, 10));

@@ -24,16 +24,17 @@ export function openPrintSettings() {
     el = document.createElement('div');
     el.id = 'printOverlay';
     el.className = 'overlay';
-    el.innerHTML = `<div class='modal print-settings-modal' onclick='event.stopPropagation()'>
-      <button class='modal-close' aria-label='${t('common.close')}' data-i18n-aria-label='common.close' onclick='document.getElementById("printOverlay").classList.remove("open")'>✕</button>
+    el.innerHTML = `<div class='modal print-settings-modal'>
+      <button class='modal-close' type='button' aria-label='${t('common.close')}' data-i18n-aria-label='common.close'>✕</button>
       <div class='modal-title'>🖨 ${t('printSettings.title')}</div>
       <div class='print-settings-row'><label>${t('printSettings.paperSize')}</label><select id='printPaper'><option value='A4'>A4</option><option value='A3'>A3</option></select></div>
       <div class='print-settings-row'><label>${t('printSettings.orientation')}</label><select id='printOrientation'><option value='landscape'>${t('printSettings.landscape')}</option><option value='portrait'>${t('printSettings.portrait')}</option></select></div>
       <div class='print-settings-row'><label>${t('printSettings.showTaskList')}</label><input type='checkbox' id='printTaskList' checked></div>
-      <div class='modal-footer'><button class='btn' onclick='document.getElementById("printOverlay").classList.remove("open")'>${t('common.cancel')}</button><button class='btn btn-primary' id='printGoBtn'>${t('printSettings.print')}</button></div>
+      <div class='modal-footer'><button class='btn' type='button' data-action='cancel'>${t('common.cancel')}</button><button class='btn btn-primary' type='button' id='printGoBtn'>${t('printSettings.print')}</button></div>
     </div>`;
     el.addEventListener('click', e => {
       if (e.target === el) el.classList.remove('open');
+      if (e.target.closest('.modal-close, [data-action="cancel"]')) el.classList.remove('open');
     });
     document.body.appendChild(el);
   }

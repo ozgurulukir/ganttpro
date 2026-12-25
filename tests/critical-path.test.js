@@ -10,7 +10,7 @@ import {
   computeCriticalPath,
   getCriticalPredTaskIds
 } from '../src/core/critical-path.js';
-import { loadHolidaysFromJSON } from '../src/core/calendar.js';
+import { loadHolidaysFromJSON, setWorkDays } from '../src/core/calendar.js';
 
 const holidayData = JSON.parse(
   readFileSync(new URL('../public/holidays/tw.json', import.meta.url), 'utf-8')
@@ -96,6 +96,45 @@ test('computeCriticalPath — milestones participate but are excluded from resul
   assert.ok(c.has('B'));
   assert.ok(!c.has('M'), 'milestone excluded from result set');
   assert.equal(c.size, 2);
+});
+
+test('computeCriticalPath — does not silently truncate at a fixed 500 iterations', () => {
+  // A long FS chain whose LF values decrease one step per pass across >500
+  // nodes would previously hit a silent 500-iteration cap. With the graph-size
+  // bound, a 520-node chain converges fully without a non-convergence warning.
+  const origWarn = console.warn;
+  const warnings = [];
+  console.warn = msg => warnings.push(msg);
+  try {
+    const tasks = [];
+    // Use a 6-day/week calendar so consecutive working days match calendar days.
+    setWorkDays([0, 1, 2, 3, 4, 5, 6]);
+    const N = 520;
+    const startDate = '2026-01-01';
+    const dayNum = (s, n) => {
+      const d = new Date(s + 'T00:00:00Z');
+      d.setUTCDate(d.getUTCDate() + n);
+      return d.toISOString().slice(0, 10);
+    };
+    try {
+      for (let i = 0; i < N; i++) {
+        tasks.push({
+          id: 'T' + i,
+          type: 'task',
+          start: dayNum(startDate, i),
+          end: dayNum(startDate, i),
+          ...(i ? { deps: ['T' + (i - 1)] } : {})
+        });
+      }
+      const crit = computeCriticalPath(tasks);
+      assert.equal(crit.size, N, 'all tasks on the chain should be critical');
+      assert.equal(warnings.length, 0, 'convergent graph should not warn');
+    } finally {
+      setWorkDays([1, 2, 3, 4, 5]);
+    }
+  } finally {
+    console.warn = origWarn;
+  }
 });
 
 /* ── getCriticalPredTaskIds ── */

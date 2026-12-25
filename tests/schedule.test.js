@@ -135,6 +135,87 @@ test('scheduleTasks — group dependency uses group bounds', () => {
   assert.equal(tasks.find(t => t.id === 'C').start, '2026-05-07');
 });
 
+test('scheduleTasks — negative FS lag overlaps predecessor (starts before pred end)', () => {
+  const tasks = [
+    { id: 'A', parent: null, type: 'task', wday: 3 },
+    { id: 'B', parent: null, type: 'task', wday: 1, deps: ['A'], lags: { FSA: -1 } }
+  ];
+  scheduleTasks(tasks, '2026-05-04');
+  // A: May 4..May 6 (3wd). B FS lag -1 → shiftWorkingDays(nextWorkingDay(May6), -1) = May 6
+  assert.equal(tasks[0].end, '2026-05-06');
+  assert.equal(tasks[1].start, '2026-05-06');
+  assert.equal(tasks[1].end, '2026-05-06');
+});
+
+test('scheduleTasks — negative FS lag is floored at projStart', () => {
+  const tasks = [
+    { id: 'A', parent: null, type: 'task', wday: 10 },
+    { id: 'B', parent: null, type: 'task', wday: 1, deps: ['A'], lags: { FSA: -10 } },
+    { id: 'M', parent: null, type: 'milestone', deps: ['A'], lags: { FSA: -10 } }
+  ];
+  scheduleTasks(tasks, '2026-05-04');
+  // A runs May 4..May 15 (10 working days); FS lag -10 pulls B before projStart
+  // (May 18 - 10 working days = Apr 30) and the milestone before its pred end,
+  // so both must be floored at projStart (May 4).
+  assert.equal(tasks[0].end, '2026-05-15');
+  assert.equal(tasks[1].start, '2026-05-04');
+  assert.equal(tasks[1].end, '2026-05-04');
+  // Milestone FS uses the predecessor-end constraint (A.end = May 15);
+  // non-workday milestone dates snap forward to the next working day.
+  assert.equal(tasks[2].date, '2026-05-15');
+});
+
+test('scheduleTasks — negative SS/FF/SF lags shift predecessors consistently', () => {
+  const tasks = [
+    { id: 'P', parent: null, type: 'task', wday: 2 },
+    { id: 'A', parent: null, type: 'task', wday: 1, deps: ['P'] },
+    { id: 'B', parent: null, type: 'task', wday: 1, sdeps: ['A'], lags: { SSA: -1 } },
+    { id: 'C', parent: null, type: 'task', wday: 2, ffdeps: ['A'], lags: { FFA: -2 } },
+    { id: 'D', parent: null, type: 'task', wday: 2, sfdeps: ['A'], lags: { SFA: -2 } }
+  ];
+  scheduleTasks(tasks, '2026-05-11');
+  // P: May11-12; A (FS on P): May13
+  assert.equal(tasks[1].start, '2026-05-13');
+  // SS lag -1: shiftWorkingDays(May13, -1) = May12 (starts before A)
+  assert.equal(tasks[2].start, '2026-05-12');
+  // FF lag -2: shiftWorkingDays(May13, -2) = May11, 2wd → May10..May11,
+  // but projStart May11 floors the start → May11..May12
+  assert.equal(tasks[3].end, '2026-05-12');
+  // SF lag -2: same constraint → May11..May12
+  assert.equal(tasks[4].end, '2026-05-12');
+});
+
+test('scheduleTasks — milestones honour FF/SF dependencies', () => {
+  const tasks = [
+    { id: 'A', parent: null, type: 'task', wday: 3 },
+    { id: 'M1', parent: null, type: 'milestone', ffdeps: ['A'] },
+    { id: 'M2', parent: null, type: 'milestone', sfdeps: ['A'] },
+    { id: 'M3', parent: null, type: 'milestone', sdeps: ['A'] }
+  ];
+  scheduleTasks(tasks, '2026-05-04');
+  // A: May 4..May 6; M1 FF → May 6; M2 SF → A.start = May 4; M3 SS → May 4
+  assert.equal(tasks[0].end, '2026-05-06');
+  assert.equal(tasks[1].date, '2026-05-06');
+  assert.equal(tasks[2].date, '2026-05-04');
+  assert.equal(tasks[3].date, '2026-05-04');
+});
+
+test('scheduleTasks — group predecessors work for SS/FF/SF dependencies', () => {
+  const tasks = [
+    { id: 'G', parent: null, type: 'group' },
+    { id: 'A', parent: 'G', type: 'task', wday: 2 },
+    { id: 'B', parent: 'G', type: 'task', wday: 1 },
+    { id: 'S', parent: null, type: 'task', wday: 1, sdeps: ['G'] },
+    { id: 'F', parent: null, type: 'task', wday: 1, ffdeps: ['G'] },
+    { id: 'SF', parent: null, type: 'task', wday: 1, sfdeps: ['G'] }
+  ];
+  scheduleTasks(tasks, '2026-05-04');
+  // group bounds: s = May4, e = May5 (A: May4-5, B: May4)
+  assert.equal(tasks.find(t => t.id === 'S').start, '2026-05-04');
+  assert.equal(tasks.find(t => t.id === 'F').start, '2026-05-05');
+  assert.equal(tasks.find(t => t.id === 'SF').start, '2026-05-04');
+});
+
 /* ── autoScheduleFromDeps ── */
 
 test('autoScheduleFromDeps — pushes task later to follow FS dep', () => {

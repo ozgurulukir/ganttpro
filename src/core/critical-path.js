@@ -2,12 +2,9 @@
  * Critical Path Method (CPM) — backward-pass float computation.
  *
  * `computeCriticalPath` runs the backward pass (the forward pass — earliest
- * start/end — is done by `scheduleTasks` in main.js).  Calendar helpers come
- * from calendar.js; `buildIndex` from tree.js.  The task array is passed
+ * start/end — is done by `scheduleTasks` in schedule.js).  Calendar helpers
+ * come from calendar.js; `buildIndex` from tree.js.  The task array is passed
  * explicitly so these are testable.
- *
- * Extracted verbatim from main.js (Phase 1.4); only the state previously read
- * as globals is now passed explicitly.
  */
 import {
   isNonWorkday,
@@ -96,9 +93,15 @@ export function computeCriticalPath(tasks) {
     LS[t.id] = null;
   });
 
+  // Bound the fixpoint generously by graph size; warn loudly on non-convergence.
+  // Constraints can shrink LF monotonically over many passes in dense graphs,
+  // so the bound scales with both nodes and dependency edges.
+  const edgeCount = Object.values(succList).reduce((n, list) => n + list.length, 0);
+  const MAX_ITER = Math.max(500, (nodes.length + edgeCount) * 4);
   let changed = true,
     iter = 0;
-  while (changed && iter++ < 500) {
+  while (changed && iter < MAX_ITER) {
+    iter++;
     changed = false;
     nodes.forEach(t => {
       const succs = succList[t.id];
@@ -164,6 +167,12 @@ export function computeCriticalPath(tasks) {
         changed = true;
       }
     });
+  }
+
+  if (changed) {
+    console.warn(
+      `computeCriticalPath did not converge after ${MAX_ITER} iterations (${nodes.length} nodes); results may be approximate`
+    );
   }
 
   // Float = LF - EF；Float = 0（EF >= LF）→ 關鍵任務

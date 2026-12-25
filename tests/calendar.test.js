@@ -119,3 +119,24 @@ test('snapToWorkday — respects custom holidays and custom workdays', () => {
     setWorkDays([1, 2, 3, 4, 5]);
   }
 });
+
+test('loadHolidaysFromJSON — replace:true clears previous holiday state', () => {
+  try {
+    loadHolidaysFromJSON({
+      holidays: { '2026-08-01': 'oldHoliday' },
+      makeupWorkdays: ['2026-08-02']
+    });
+    assert.equal(getHoliday('2026-08-01'), 'oldHoliday');
+    assert.equal(isNonWorkday('2026-08-01'), true);
+    assert.equal(isNonWorkday('2026-08-02'), false); // Sunday makeup workday
+    loadHolidaysFromJSON(
+      { holidays: { '2026-08-03': 'newHoliday' }, makeupWorkdays: [] },
+      { replace: true }
+    );
+    assert.equal(getHoliday('2026-08-01'), null);
+    assert.equal(isNonWorkday('2026-08-02'), true); // no longer a makeup workday
+    assert.equal(getHoliday('2026-08-03'), 'newHoliday');
+  } finally {
+    loadHolidaysFromJSON(holidayData, { replace: true });
+  }
+});

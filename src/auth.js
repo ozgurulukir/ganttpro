@@ -18,7 +18,7 @@ export function isAdmin() {
 export async function signInWithGoogle() {
   document.getElementById('loginError').style.display = 'none';
   if (!auth) {
-    alert(t('login.registerFailed') + 'Firebase is not available.');
+    alert(t('login.registerFailed') + t('login.firebaseUnavailable'));
     return;
   }
   try {

@@ -199,6 +199,9 @@ export async function loadFromCloud() {
     const s = await readUserData(_ctx.getCurrentUser().uid);
     if (!s) return false;
     const validated = validateProjects(s.projects || []);
+    // Clear cached share flags when reloading cloud projects so stale
+    // shared/read-only flags don't survive a user or permission change.
+    _shareMap.clear();
     _ctx.setProjects(validated);
     _ctx.setNextProjId(s.nextProjId ?? 1);
     if (!validated.length) {
@@ -222,12 +225,20 @@ export async function loadFromCloud() {
   }
 }
 
+// Cap unauthenticated hash payloads before base64 decoding/JSON parsing to
+// avoid main-thread DoS from a crafted share URL (see Share.SHARE_MAX_BYTES).
+const MAX_HASH_DATA_LENGTH = 400000;
+
 export async function loadShareFromCloud(token) {
   const hashMatch = location.hash.match(/[#&]d=([^&]*)/);
   const hashData = hashMatch ? hashMatch[1] : null;
   if (hashData) {
-    const obj = Share.decodeData(hashData);
-    if (obj) return obj;
+    if (hashData.length <= MAX_HASH_DATA_LENGTH) {
+      const obj = Share.decodeData(hashData);
+      if (obj) return obj;
+    } else {
+      console.warn('loadShareFromCloud: hash payload exceeds size limit');
+    }
   }
   try {
     return await Share.loadShareDoc(token);

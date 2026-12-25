@@ -40,6 +40,10 @@ test('dayOfWeek — 0=Sun … 6=Sat', () => {
   assert.equal(dayOfWeek('1970-01-01'), 4); // Thursday
   // Accepts day number too
   assert.equal(dayOfWeek(0), 4); // 1970-01-01 = Thursday
+  // Pre-1970 dates must yield non-negative weekday indices (0=Sun .. 6=Sat).
+  assert.equal(dayOfWeek('1969-12-31'), 3); // Wednesday
+  assert.equal(dayOfWeek('1969-12-28'), 0); // Sunday
+  assert.equal(dayOfWeek(-1), 3);
 });
 
 test('addDays — forward and backward', () => {

@@ -1,8 +1,7 @@
 /**
  * i18n — i18next initialization, translation helper, and DOM translator.
  *
- * Phase 1: Core setup with minimal locale stubs.
- * Phase 2 will populate en.json and zh-TW.json with all ~300 keys.
+ * Full locale bundles are loaded from en.json and zh-TW.json.
  */
 import i18next from 'i18next';
 import en from './locales/en.json' with { type: 'json' };

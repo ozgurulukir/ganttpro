@@ -27,7 +27,7 @@ export function formatDate(dayNum) {
 /** Day of week: 0=Sun, 1=Mon, …, 6=Sat. Accepts string or day number. */
 export function dayOfWeek(s) {
   const dn = typeof s === 'string' ? parseDate(s) : s;
-  return (dn + 4) % 7; // 1970-01-01 was Thursday (4)
+  return (((dn + 4) % 7) + 7) % 7; // 1970-01-01 was Thursday (4); handle pre-1970 dates
 }
 
 /** Add n days to a date string → new 'YYYY-MM-DD'. */

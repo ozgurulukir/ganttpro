@@ -7,7 +7,7 @@ import { esc } from '../core/format.js';
 import { openOverlay, closeOverlay } from './overlay.js';
 import { t } from '../i18n/index.js';
 import { logAudit } from '../data/audit.js';
-import { buildIndex } from '../core/tree.js';
+import { buildIndex, getTaskDepth } from '../core/tree.js';
 
 /* Modal-local state (moved from main.js — only used here). */
 let editingTaskId = null;
@@ -92,16 +92,19 @@ export function syncEndFromWday() {
 }
 
 // Wire up modal date ↔ workday sync once on page load
-(function () {
-  document.getElementById('fStart').addEventListener('change', syncWday);
-  document.getElementById('fEnd').addEventListener('change', syncWday);
-  document.getElementById('fWday').addEventListener('change', syncEndFromWday);
-  document.getElementById('fWday').addEventListener('keyup', syncEndFromWday);
-  const fNameEl = document.getElementById('fName');
-  if (fNameEl) {
-    fNameEl.addEventListener('input', clearTaskNameError);
+if (typeof document !== 'undefined') {
+  const fStartEl = document.getElementById('fStart');
+  if (fStartEl) fStartEl.addEventListener('change', syncWday);
+  const fEndEl = document.getElementById('fEnd');
+  if (fEndEl) fEndEl.addEventListener('change', syncWday);
+  const fWdayEl = document.getElementById('fWday');
+  if (fWdayEl) {
+    fWdayEl.addEventListener('change', syncEndFromWday);
+    fWdayEl.addEventListener('keyup', syncEndFromWday);
   }
-})();
+  const fNameEl = document.getElementById('fName');
+  if (fNameEl) fNameEl.addEventListener('input', clearTaskNameError);
+}
 
 export function updateModalForType() {
   const typeVal = document.getElementById('fType').value;
@@ -186,7 +189,7 @@ export function renderDepsDropdown(excludeId) {
       const typeBtns = ['FS', 'SS', 'FF', 'SF']
         .map(
           t =>
-            `<button class="dep-type-btn${selType === t ? ' active' : ''}" data-action="add-dep" data-row="${rowNum}" data-type="${t}" data-exclude="${esc(excludeId)}">${t}</button>`
+            `<button class="dep-type-btn${selType === t ? ' active' : ''}" data-action="add-dep" data-row="${rowNum}" data-type="${t}" data-exclude="${esc(excludeId === null ? 'null' : String(excludeId))}">${t}</button>`
         )
         .join('');
       return `<div class="dep-li${isSel ? ' dep-sel' : ''}">
@@ -224,19 +227,12 @@ export function addDepToInput(rowNum, type, excludeId) {
 
 export let modalOpen = false;
 
-export function openModal(unused, prefillDate) {
-  const { isReadOnly, curProj, openProjModal, TODAY_STR } = D;
-  if (isReadOnly) return;
-  if (!curProj()) {
-    openProjModal();
-    return;
-  }
+function resetTaskForm(startDate) {
   editingTaskId = null;
   clearTaskNameError();
   document.getElementById('modal-title').textContent = t('modal.newTask');
   document.getElementById('modal-submit').textContent = t('modal.addTask');
   document.getElementById('fName').value = '';
-  const startDate = prefillDate || TODAY_STR;
   document.getElementById('fStart').value = startDate;
   document.getElementById('fEnd').value = startDate;
   document.getElementById('fWday').value = 1;
@@ -252,6 +248,16 @@ export function openModal(unused, prefillDate) {
   const advToggle = document.getElementById('modalAdvancedToggle');
   if (adv) adv.classList.add('collapsed');
   if (advToggle) advToggle.setAttribute('aria-expanded', 'false');
+}
+
+export function openModal(_unused, prefillDate) {
+  const { isReadOnly, curProj, openProjModal, TODAY_STR } = D;
+  if (isReadOnly) return;
+  if (!curProj()) {
+    openProjModal();
+    return;
+  }
+  resetTaskForm(prefillDate || TODAY_STR);
   populateModal();
   updateModalForType();
   openOverlay('overlay');
@@ -280,7 +286,7 @@ export function openNameEditor(task, cell, isNew = false) {
     committed = true;
     D.applyTaskChange(
       task,
-      { name: inp.value.trim() || 'New Task' },
+      { name: inp.value.trim() || t('common.newTask') },
       {
         schedule: false,
         history: !isNew
@@ -315,17 +321,26 @@ export function addTaskInline(refTaskId) {
     render,
     consumeNextId,
     scheduleTasks,
-    recalcProjEnd
+    recalcProjEnd,
+    showStatus
   } = D;
   if (isReadOnly) return;
   const ref = taskById(refTaskId);
   if (!ref) return;
   // Group: new task goes inside (as child); leaf task: new task goes after (as sibling)
   const parentId = ref.type === 'group' ? ref.id : ref.parent;
+  if (parentId !== null && parentId !== undefined) {
+    const index = buildIndex(tasks);
+    const parentDepth = getTaskDepth(tasks, parentId, index);
+    if (parentDepth + 1 >= 5) {
+      showStatus?.(t('modal.indentLimit'));
+      return;
+    }
+  }
   const parent = taskById(parentId);
   const newTask = {
     id: consumeNextId(),
-    name: 'New Task',
+    name: t('common.newTask'),
     type: 'task',
     parent: parentId,
     color: parent ? parent.color : ref.color || '#5E6AD2',
@@ -343,7 +358,9 @@ export function addTaskInline(refTaskId) {
     for (let i = insertIdx + 1; i < tasks.length; i++) {
       const anc = tasks[i];
       let p = anc.parent;
-      while (p !== null && p !== undefined) {
+      const visited = new Set();
+      while (p !== null && p !== undefined && !visited.has(p)) {
+        visited.add(p);
         if (p === ref.id) {
           insertIdx = i;
           break;
@@ -370,21 +387,7 @@ export function openModalUnder(taskId) {
   const task = taskById(taskId);
   if (!task) return;
   const parentId = task.parent;
-  editingTaskId = null;
-  clearTaskNameError();
-  document.getElementById('modal-title').textContent = t('modal.newTask');
-  document.getElementById('modal-submit').textContent = t('modal.addTask');
-  document.getElementById('fName').value = '';
-  document.getElementById('fStart').value = TODAY_STR;
-  document.getElementById('fEnd').value = TODAY_STR;
-  document.getElementById('fType').value = 'task';
-  document.getElementById('fHyperlink').value = '';
-  document.getElementById('fApproval').value = '';
-  document.getElementById('fEvidence').value = '';
-  const adv = document.getElementById('modalAdvanced');
-  const advToggle = document.getElementById('modalAdvancedToggle');
-  if (adv) adv.classList.add('collapsed');
-  if (advToggle) advToggle.setAttribute('aria-expanded', 'false');
+  resetTaskForm(TODAY_STR);
   populateModal(null, parentId);
   updateModalForType();
   openOverlay('overlay');
@@ -437,7 +440,8 @@ export function closeModal(e) {
 }
 
 export function confirmDeleteTask(id) {
-  const { taskById, getAllDescendants } = D;
+  const { isReadOnly, taskById, getAllDescendants } = D;
+  if (isReadOnly) return;
   const task = taskById(id);
   if (!task) return;
   _deleteTargetId = id;
@@ -464,13 +468,16 @@ export function closeDeleteModal(e) {
 }
 
 export function executeDeleteTask(id) {
-  const { tasks, taskById, getAllDescendants, pushHistory, render } = D;
+  const { isReadOnly, tasks, taskById, getAllDescendants, pushHistory, render } = D;
   closeOverlay('deleteOverlay');
   _deleteTargetId = null;
+  if (isReadOnly) return;
   const deletedTask = taskById(id);
   pushHistory();
   const toDelete = new Set([id, ...getAllDescendants(id)]);
-  logAudit('taskDeleted', deletedTask ? deletedTask.name : id);
+  if (!D.isShareLinkMode) {
+    logAudit('taskDeleted', deletedTask ? deletedTask.name : id);
+  }
   // 清除其他任務對被刪除任務的依賴
   tasks.forEach(t => {
     if (t.deps) t.deps = t.deps.filter(d => !toDelete.has(d));

@@ -4,6 +4,7 @@ import {
   encodeData,
   decodeData,
   getOrCreateShareToken,
+  rotateShareToken,
   SHARE_MAX_BYTES
 } from '../src/data/share.js';
 import { validateProject } from '../src/core/validate.js';
@@ -123,6 +124,14 @@ describe('getOrCreateShareToken', () => {
     const tokenB = getOrCreateShareToken(projB);
 
     assert.notEqual(tokenA, tokenB);
+  });
+
+  it('rotateShareToken — issues a fresh token different from the revoked one', () => {
+    const proj = { id: 301, shareToken: 'revoked_token_123' };
+    const fresh = rotateShareToken(proj);
+    assert.notEqual(fresh, 'revoked_token_123');
+    assert.equal(proj.shareToken, fresh);
+    assert.match(fresh, /^[A-Za-z0-9_-]{1,100}$/);
   });
 
   it('generates tokens in valid URL-safe base64 format without +, /, or =', () => {

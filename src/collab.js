@@ -58,9 +58,12 @@ export async function invalidateShareLink() {
     // The doc may already be gone; rotating the token is what revokes access.
     console.warn('invalidateShareLink:', e);
   }
+  // Clear the revoked token and persist immediately so a stale cloud snapshot
+  // cannot resurrect it before the fresh token is issued.
   delete proj.shareToken;
   D.persist();
   showStatus(t('share.invalidated'));
+  await Share.saveShareDoc(Share.rotateShareToken(proj), user.uid, proj);
   await openShareModal();
 }
 
@@ -133,8 +136,8 @@ function renderCollabModal() {
       s => `
     <div class="collab-share-item">
       <span class="ci-email" title="${esc(s.shared_with_email)}">${esc(s.shared_with_email)}</span>
-      <span class="ci-perm ${esc(s.permission)}">${s.permission === 'read' ? 'Read only' : 'Can edit'}</span>
-      <span class="ci-del" data-action="remove-share" data-share-id="${esc(s.id)}" data-email="${esc(s.shared_with_email)}" title="Remove">✕</span>
+      <span class="ci-perm ${esc(s.permission)}">${esc(t(s.permission === 'read' ? 'share.permissionRead' : 'share.permissionEdit'))}</span>
+      <span class="ci-del" data-action="remove-share" data-share-id="${esc(s.id)}" data-email="${esc(s.shared_with_email)}" title="${esc(t('common.delete'))}">✕</span>
     </div>
   `
     )

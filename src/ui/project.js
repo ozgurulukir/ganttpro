@@ -109,9 +109,9 @@ export function renderProjMenu() {
     item.setAttribute('tabindex', '0');
     item.innerHTML = `
       <div class="proj-item-dot" style="background:${safeColor(p.color)}"></div>
-      <span class="proj-item-name">${esc(p.name)}${shared ? ' <span class="collab-shared-badge">Shared</span>' : ''}</span>
-      ${!shared ? `<span class="proj-item-edit" data-action="edit-proj" data-pid="${esc(p.id)}" title="${t('project.editProject')}" aria-label="${t('project.editProject')}: ${esc(p.name)}" role="button" tabindex="0">✎</span>` : ''}
-      ${!shared ? `<span class="proj-item-del" data-action="delete-proj" data-pid="${esc(p.id)}" title="${t('common.delete')}" aria-label="${t('common.delete')}: ${esc(p.name)}" role="button" tabindex="0">✕</span>` : ''}
+      <span class="proj-item-name">${esc(p.name)}${shared ? ` <span class="collab-shared-badge">${esc(t('project.shared'))}</span>` : ''}</span>
+      ${!shared ? `<span class="proj-item-edit" data-action="edit-proj" data-pid="${esc(p.id)}" title="${esc(t('project.editProject'))}" aria-label="${esc(t('project.editProject'))}: ${esc(p.name)}" role="button" tabindex="0">✎</span>` : ''}
+      ${!shared ? `<span class="proj-item-del" data-action="delete-proj" data-pid="${esc(p.id)}" title="${esc(t('common.delete'))}" aria-label="${esc(t('common.delete'))}: ${esc(p.name)}" role="button" tabindex="0">✕</span>` : ''}
     `;
     item.dataset.pid = p.id;
     menu.appendChild(item);
@@ -124,7 +124,7 @@ export function renderProjMenu() {
   add.setAttribute('role', 'button');
   add.setAttribute('tabindex', '0');
   add.setAttribute('data-action', 'new-proj');
-  add.innerHTML = t('project.newProject');
+  add.innerHTML = esc(t('project.newProject'));
   // Click and keyboard activation are handled by the projMenu delegated
   // handler (data-action="new-proj"); a direct onclick here would fire twice.
   menu.appendChild(add);
@@ -204,9 +204,9 @@ export function openProjModal() {
     tplRow.className = 'form-row';
     tplRow.id = 'tplRow';
     tplRow.innerHTML =
-      '<label class="form-lbl">Template</label>' +
+      `<label class="form-lbl">${esc(t('project.template'))}</label>` +
       '<select class="form-ctrl" id="pTemplate">' +
-      '<option value="">— Blank Project —</option></select>';
+      `<option value="">${esc(t('project.blankProject'))}</option></select>`;
     startRow.insertAdjacentElement('afterend', tplRow);
     const prevDiv = document.createElement('div');
     prevDiv.id = 'templatePreview';
@@ -265,8 +265,7 @@ export function onTemplateChange() {
   // Auto-fill name if empty (use short default, not full template name)
   const nameEl = document.getElementById('pName');
   if (!nameEl.value.trim()) {
-    const today = new Date();
-    const ym = today.toLocaleDateString('sv', { timeZone: 'Asia/Taipei' }).slice(0, 7);
+    const ym = (D.TODAY_STR || new Date().toISOString().slice(0, 10)).slice(0, 7);
     nameEl.value = (tpl.defaultName || tpl.name.split('(')[0]) + ' ' + ym;
     setTimeout(() => {
       nameEl.select();

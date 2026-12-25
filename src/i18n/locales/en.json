@@ -13,7 +13,8 @@
     "overdue": "Overdue",
     "loading": "Loading…",
     "none": "—",
-    "or": "or"
+    "or": "or",
+    "newTask": "New Task"
   },
   "login": {
     "subtitle": "Project Gantt Chart Management Tool",
@@ -24,7 +25,8 @@
     "nicknamePlaceholder": "Enter nickname (max 20 chars)",
     "completeRegistration": "Complete Registration",
     "nicknameRequired": "Please enter a nickname",
-    "registerFailed": "Registration failed: "
+    "registerFailed": "Registration failed: ",
+    "firebaseUnavailable": "Firebase is not available."
   },
   "toolbar": {
     "share": "Share this project",
@@ -105,6 +107,7 @@
     "ffDep": "FF dep",
     "sfDep": "SF dep",
     "baselineDrift": "Baseline drift",
+    "workdaysUnit": "workdays",
     "subTasks": "Sub-tasks",
     "overallProgress": "Overall progress",
     "done": "✓ Done",
@@ -189,7 +192,8 @@
     "projectNamePlaceholder": "e.g. Website Redesign, Q3 Marketing Campaign...",
     "projectNameRequired": "Please enter a project name",
     "startDate": "Start Date",
-    "projectColor": "Project Color"
+    "projectColor": "Project Color",
+    "colorAutoAssigned": "Auto-assigned (by palette order)"
   },
   "settings": {
     "baselineSet": "Baseline set ({{date}})",
@@ -206,6 +210,7 @@
     "setBaseline": "📐 Set Baseline",
     "versionHistory": "🕐 Version History",
     "versionNamePlaceholder": "Version name, e.g. v1.0 Requirements Review",
+    "tasksUnit": "tasks",
     "arrowStyle": "Arrow Style",
     "bezier": "Bezier",
     "elbow": "Elbow",
@@ -250,7 +255,10 @@
     "name": "Name",
     "email": "Email",
     "role": "Role",
-    "joined": "Joined"
+    "joined": "Joined",
+    "roleAdmin": "Admin",
+    "roleUser": "User",
+    "deleteFailed": "Delete failed: "
   },
   "export": {
     "title": "GanttPro",
@@ -342,7 +350,8 @@
     "closeModal": "Close Modal",
     "showHelp": "Show Shortcuts Help",
     "wbs": "Toggle WBS Numbers",
-    "help": "Help"
+    "help": "Help",
+    "dayWeekMonth": "Day/Week/Month"
   },
   "approval": {
     "none": "No Approval",
@@ -360,6 +369,7 @@
     "holidayDate": "Date",
     "holidayLabel": "Label (optional)",
     "noHolidays": "No custom holidays yet",
+    "loadHolidayFailed": "Failed to load holidays",
     "save": "Save Settings",
     "dayShort": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
   },

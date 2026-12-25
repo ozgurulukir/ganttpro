@@ -1,15 +1,4 @@
-import {
-  getHoliday,
-  isNonWorkday,
-  subtractWorkingDays,
-  addWorkingDays,
-  nextWorkingDay,
-  shiftWorkingDays,
-  countWorkingDays,
-  loadHolidaysFromJSON,
-  setWorkDays,
-  setCustomHolidays
-} from './core/calendar.js';
+import { loadHolidaysFromJSON, setWorkDays, setCustomHolidays } from './core/calendar.js';
 import * as Tree from './core/tree.js';
 import * as Deps from './core/deps.js';
 import * as CPM from './core/critical-path.js';
@@ -20,20 +9,13 @@ import { validateProject } from './core/validate.js';
 import * as Sync from './sync.js';
 import * as Remote from './data/remote.js';
 import { D } from './render/deps.js';
-import { highlightRow, highlightDeps, showTT, moveTT, hideTT } from './render/tooltip.js';
-import { renderBar, renderGroupBar, attachBarDrag, getWorkingSegs } from './render/bar.js';
-import { renderMilestone, renderMilestoneTimeline } from './render/milestone.js';
-import { renderArrows } from './render/arrows.js';
 import { renderChartHeader } from './render/chart-header.js';
 import { renderChartBody } from './render/chart-body.js';
 import { renderTaskPanel } from './render/task-panel.js';
 import {
   updateModalForType,
-  setupDepsInputListener,
-  renderDepsDropdown,
   addDepToInput,
   openModal,
-  openModalUnder,
   openEditModal,
   closeModal,
   openNameEditor,
@@ -43,7 +25,6 @@ import {
   addTaskInline,
   confirmDeleteTask,
   closeDeleteModal,
-  executeDeleteTask,
   submitTask,
   openAllDepsEditor,
   cancelInlineEditors
@@ -59,7 +40,6 @@ import {
   openProjModal,
   onTemplateChange,
   closeProjModal,
-  selectColor,
   submitProject
 } from './ui/project.js';
 import { onBackdropClick } from './ui/overlay.js';
@@ -71,7 +51,6 @@ import {
   toggleExportMenu,
   closeExportMenu,
   closeSettings,
-  applyZoom,
   zoomIn,
   zoomOut,
   fitToFrame,
@@ -79,7 +58,6 @@ import {
   updateStats,
   toggleDark,
   updateDarkBtnUI,
-  curVersions,
   openVersionPanel,
   closeVersionPanel,
   createVersion,
@@ -87,7 +65,7 @@ import {
   deleteVersion,
   renderVersionList
 } from './ui/settings.js';
-import { setupSync, applyColGrid, setupColResizers, setupResizer } from './interactions.js';
+import { setupSync, setupColResizers, setupResizer } from './interactions.js';
 import {
   signInWithGoogle,
   signInAsGuest,
@@ -97,7 +75,6 @@ import {
   isAdmin
 } from './auth.js';
 import {
-  openShareModal,
   closeShareModal,
   copyShareLink,
   invalidateShareLink,
@@ -107,12 +84,11 @@ import {
   addShare,
   removeShare
 } from './collab.js';
-import { auth, googleProvider, firebaseError } from './data/firebase.js';
+import { auth, firebaseError } from './data/firebase.js';
 import { onAuthStateChanged } from 'firebase/auth';
 import * as Local from './data/local.js';
 import { initI18n, translateDOM, t, setLocale, getLocale } from './i18n/index.js';
-import { initContextMenu, showContextMenu } from './ui/context-menu.js';
-import { logAudit } from './data/audit.js';
+import { initContextMenu } from './ui/context-menu.js';
 import {
   indentTask as _indentTask,
   outdentTask as _outdentTask,
@@ -1014,8 +990,8 @@ let projects = [
     ]
   }
 ];
-let currentProjId = 2;
-let nextProjId = 3;
+let currentProjId = projects[0].id;
+let nextProjId = Math.max(...projects.map(p => p.id)) + 1;
 
 // SSOT INVARIANT: tasks must always reference the same array as curProj().tasks.
 // Mutate in-place (push/splice/length=0); NEVER reassign (tasks = newArray breaks the link).
@@ -1058,7 +1034,8 @@ const STATE_FIELDS = {
   showBaseline: { get: () => showBaseline, set: v => (showBaseline = v) },
   projects: { get: () => projects, set: v => (projects = v) },
   nextProjId: { get: () => nextProjId, set: v => (nextProjId = v) },
-  isReadOnly: { get: () => isReadOnly },
+  isReadOnly: { get: () => isReadOnly, set: v => (isReadOnly = v) },
+  isShareLinkMode: { get: () => _isShareLinkMode },
   currentUser: { get: () => currentUser }
 };
 
@@ -1079,7 +1056,8 @@ const boundUndo = () =>
     recalcProjEnd,
     render,
     updateProjUI,
-    renderVersionList
+    renderVersionList,
+    updateDarkBtnUI: () => updateDarkBtnUI(D.isDark)
   });
 
 /* ═══════════════════════════════════════════
@@ -1342,11 +1320,6 @@ function closeShortcutsModal() {
 }
 
 document.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
-    e.preventDefault();
-    boundUndo();
-    return;
-  }
   if (document.querySelector('.overlay.open, .panel.open')) return;
   if (
     e.key !== 'Escape' &&
@@ -1356,6 +1329,11 @@ document.addEventListener('keydown', e => {
       e.target.isContentEditable)
   )
     return;
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+    e.preventDefault();
+    boundUndo();
+    return;
+  }
   if (e.key === 'e') expandAll();
   if (e.key === 'c') collapseAll();
   if (e.key === 'f') fitToFrame();
@@ -1392,7 +1370,9 @@ function syncRenderDeps() {
   updateDarkBtnUI(D.isDark);
   D.PPDS = PPDS;
   D.TODAY_STR = TODAY_STR;
-  D.TODAY = new Date(TODAY_STR);
+  D.toStr = toStr;
+  D.parseDate = parseDate;
+  D.formatDate = formatDate;
   D.ROW_H = ROW_H;
   D.BAR_H = BAR_H;
   D.MS_ROW_H = MS_ROW_H;
@@ -1713,7 +1693,7 @@ async function initApp() {
         if (el) {
           el.textContent = '';
           const guestDiv = document.createElement('div');
-          guestDiv.title = 'Guest mode (local)';
+          guestDiv.title = t('status.syncLocal');
           guestDiv.style.width = '26px';
           guestDiv.style.height = '26px';
           guestDiv.style.borderRadius = '50%';
@@ -1973,7 +1953,9 @@ function wireDelegationEvents() {
     verList.addEventListener('click', e => {
       const btn = e.target.closest('[data-action]');
       if (!btn) return;
-      const id = Number(btn.dataset.id);
+      // Version IDs are strings (UUID for newly created versions, legacy numeric
+      // IDs coerced to string by validateProject); keep the raw dataset string.
+      const id = btn.dataset.id;
       if (btn.dataset.action === 'restore-version') restoreVersion(id);
       else if (btn.dataset.action === 'delete-version') deleteVersion(id);
     });
@@ -2140,8 +2122,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     nextId = curProj().nextId || 100;
     CHART_START = new Date(curProj().startDate);
     CHART_END = new Date(curProj().endDate);
-    isReadOnly = true;
-    document.body.classList.add('readonly');
+    updateReadOnly();
     safeSetupResizers();
     updateProjUI();
     scheduleTasks();

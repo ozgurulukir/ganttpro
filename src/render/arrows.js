@@ -99,10 +99,20 @@ export function renderArrows(canvas, rows, tw, th) {
       getCriticalPredTaskIds(task, taskIndex).forEach(depId => {
         const dep = taskIndex.byId.get(depId);
         if (!dep) return;
+        if (dep.type === 'task' && !dep.end) return;
+        if (dep.type === 'milestone' && !dep.date) return;
+        let gb = null;
+        if (dep.type === 'group') {
+          gb = Tree.groupBounds(tasks, dep.id, taskIndex);
+          if (!gb.e) return;
+        }
         const sRow = ri.get(depId);
         if (sRow === undefined) return;
         const sY = sRow * ROW_H + ROW_H / 2;
-        const sX = dateToX(dep.end) + PPD;
+        const depEnd = dep.type === 'group' ? gb.e : dep.end;
+        const sX =
+          dep.type === 'milestone' ? dateToX(dep.date) + PPD / 2 + 7 : dateToX(depEnd) + PPD;
+        if (isNaN(sX)) return;
         let pathD;
         if (Math.abs(sY - tY) < 2) {
           pathD = `M ${sX} ${sY} H ${tX}`; // 同行：水平
@@ -129,11 +139,17 @@ export function renderArrows(canvas, rows, tw, th) {
       if (!dep) return;
       if (dep.type === 'task' && !dep.start) return;
       if (dep.type === 'milestone' && !dep.date) return;
+      let gb = null;
+      if (dep.type === 'group') {
+        gb = Tree.groupBounds(tasks, dep.id, taskIndex);
+        if (!gb.s) return;
+      }
       if (task.type === 'task' && !task.start) return;
       const sRow = ri.get(depId);
       if (sRow === undefined) return;
       const sY = sRow * ROW_H + ROW_H / 2;
-      const sX = dep.type === 'milestone' ? dateToX(dep.date) + PPD / 2 : dateToX(dep.start);
+      const depStart = dep.type === 'group' ? gb.s : dep.start;
+      const sX = dep.type === 'milestone' ? dateToX(dep.date) + PPD / 2 : dateToX(depStart);
       if (isNaN(sX)) return;
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       path.setAttribute('d', arrowPath(sX, sY, tX, tY));
@@ -151,13 +167,21 @@ export function renderArrows(canvas, rows, tw, th) {
       const dep = taskIndex.byId.get(depId);
       if (!dep) return;
       if (dep.type === 'task' && !dep.end) return;
+      if (dep.type === 'milestone' && !dep.date) return;
+      let gb = null;
+      if (dep.type === 'group') {
+        gb = Tree.groupBounds(tasks, dep.id, taskIndex);
+        if (!gb.e) return;
+      }
       if (task.type === 'task' && !task.end) return;
       const sRow = ri.get(depId);
       if (sRow === undefined) return;
       const sY = sRow * ROW_H + ROW_H / 2;
-      const sX = dep.type === 'milestone' ? dateToX(dep.date) + PPD / 2 : dateToX(dep.end) + PPD;
+      const depEnd = dep.type === 'group' ? gb.e : dep.end;
+      const sX = dep.type === 'milestone' ? dateToX(dep.date) + PPD / 2 : dateToX(depEnd) + PPD;
       const ffTX =
         task.type === 'milestone' ? dateToX(task.date) + PPD / 2 : dateToX(task.end) + PPD;
+      if (isNaN(sX) || isNaN(ffTX)) return;
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       path.setAttribute('d', arrowPath(sX, sY, ffTX, tY));
       path.setAttribute('fill', 'none');
@@ -174,13 +198,21 @@ export function renderArrows(canvas, rows, tw, th) {
       const dep = taskIndex.byId.get(depId);
       if (!dep) return;
       if (dep.type === 'task' && !dep.start) return;
+      if (dep.type === 'milestone' && !dep.date) return;
+      let gb = null;
+      if (dep.type === 'group') {
+        gb = Tree.groupBounds(tasks, dep.id, taskIndex);
+        if (!gb.s) return;
+      }
       if (task.type === 'task' && !task.end) return;
       const sRow = ri.get(depId);
       if (sRow === undefined) return;
       const sY = sRow * ROW_H + ROW_H / 2;
-      const sX = dep.type === 'milestone' ? dateToX(dep.date) + PPD / 2 : dateToX(dep.start);
+      const depStart = dep.type === 'group' ? gb.s : dep.start;
+      const sX = dep.type === 'milestone' ? dateToX(dep.date) + PPD / 2 : dateToX(depStart);
       const sfTX =
         task.type === 'milestone' ? dateToX(task.date) + PPD / 2 : dateToX(task.end) + PPD;
+      if (isNaN(sX) || isNaN(sfTX)) return;
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       path.setAttribute('d', arrowPath(sX, sY, sfTX, tY));
       path.setAttribute('fill', 'none');
