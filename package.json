@@ -16,7 +16,7 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "firebase-tools": "^15.34.2",
+    "firebase-tools": "^16.0.1",
     "prettier": "^3.9.4",
     "vite": "^8.1.7"
   },
